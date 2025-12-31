@@ -34,6 +34,7 @@ import frc.robot.subsystems.drive.SwerveModule;
 import frc.robot.subsystems.drive.SwerveModuleHardwareNEO;
 import frc.robot.subsystems.drive.SwerveModuleHardwareVortex;
 import frc.robot.subsystems.drive.SwerveModulePlacebo;
+import frc.robot.subsystems.drive.SwerveModuleSim;
 import frc.robot.subsystems.elevator.AlphaElevatorHardware;
 import frc.robot.subsystems.elevator.ElevatorPlacebo;
 import frc.robot.subsystems.elevator.ElevatorSubsystem;
@@ -41,6 +42,7 @@ import frc.robot.subsystems.elevator.KrakenElevatorHardware;
 import frc.robot.subsystems.gyro.Gyro;
 import frc.robot.subsystems.gyro.GyroHardware;
 import frc.robot.subsystems.gyro.GyroPlacebo;
+import frc.robot.subsystems.gyro.GyroSim;
 
 public class SubsystemFactory {
     private static final double FRONT_LEFT_CHASSIS_ANGULAR_OFFSET = -Math.PI / 2;
@@ -88,16 +90,21 @@ public class SubsystemFactory {
     private String serialNum = System.getenv("serialnum");
 
     public SubsystemFactory() {
-        if (serialNum.equals(ALPHA_SERIAL_NUMBER)) {
-            robotType = RobotType.ALPHA;
-        } else if (serialNum.equals(BETA_SERIAL_NUMBER)) {
-            robotType = RobotType.BETA;
-        } else if (serialNum.equals(COMP_SERIAL_NUMBER)) {
-            robotType = RobotType.COMP;
-        } else if (serialNum.equals(MOZART_SERIAL_NUMBER)) {
-            robotType = RobotType.MOZART;
-        } else {
+        if (serialNum == null){
             robotType = RobotType.SIM;
+        } else{
+            if (serialNum.equals(ALPHA_SERIAL_NUMBER)) {
+                robotType = RobotType.ALPHA;
+            } else if (serialNum.equals(BETA_SERIAL_NUMBER)) {
+                robotType = RobotType.BETA;
+            } else if (serialNum.equals(COMP_SERIAL_NUMBER)) {
+                robotType = RobotType.COMP;
+            } else if (serialNum.equals(MOZART_SERIAL_NUMBER)) {
+                robotType = RobotType.MOZART;
+            } else {
+                robotType = RobotType.SIM;
+            }
+   
         }
     }
 
@@ -172,21 +179,30 @@ public class SubsystemFactory {
                     Constants.DriveControlConstants.MOZART_TRACK_WIDTH,
                     Constants.DriveControlConstants.MOZART_TRACK_WIDTH);
         } else {
-            frontLeft = new SwerveModule(new SwerveModulePlacebo());
-            frontRight = new SwerveModule(new SwerveModulePlacebo());
-            rearLeft = new SwerveModule(new SwerveModulePlacebo());
-            rearRight = new SwerveModule(new SwerveModulePlacebo());
-            return new DriveSubsystem(frontLeft, frontRight, rearLeft, rearRight, gyro, Inches.of(10), Inches.of(10));
-        }
+            // Simulation mode - use realistic track width for better sim accuracy
+            Distance simTrackWidth = Inches.of(24.5);
+            Distance simWheelBase = Inches.of(26.5);
 
-        // 10 is a default value for sim lol
+            frontLeft = new SwerveModule(new SwerveModuleSim(
+                    FRONT_LEFT_CHASSIS_ANGULAR_OFFSET, "front left"));
+            frontRight = new SwerveModule(new SwerveModuleSim(
+                    FRONT_RIGHT_CHASSIS_ANGULAR_OFFSET, "front right"));
+            rearLeft = new SwerveModule(new SwerveModuleSim(
+                    REAR_LEFT_CHASSIS_ANGULAR_OFFSET, "rear left"));
+            rearRight = new SwerveModule(new SwerveModuleSim(
+                    REAR_RIGHT_CHASSIS_ANGULAR_OFFSET, "rear right"));
+            return new DriveSubsystem(frontLeft, frontRight, rearLeft, rearRight, gyro,
+                    simTrackWidth, simWheelBase);
+        }
     }
 
     public Gyro buildGyro() {
         if (robotType == RobotType.COMP || robotType == RobotType.BETA || robotType == RobotType.ALPHA || robotType == RobotType.MOZART) {
             return new Gyro(new GyroHardware());
         } else {
-            return new Gyro(new GyroPlacebo());
+            // Use GyroSim for simulation mode instead of GyroPlacebo
+            // GyroSim properly maintains yaw state for realistic simulation
+            return new Gyro(new GyroSim());
         }
     }
 
