@@ -235,21 +235,22 @@ public class DriveSubsystem extends SubsystemBase implements DriveBase {
                 field2d.setRobotPose(robotPose);
                 logAndUpdateDriveSubsystemStates();
 
+                // Use getState() instead of getTurnEncoderPosition() to get chassis-relative angles for visualization
                 frontLeftField2dModule.setPose(robotPose.transformBy(new Transform2d(
                                 FRONT_LEFT_OFFSET,
-                                new Rotation2d(frontLeft.getTurnEncoderPosition()))));
+                                frontLeft.getState().angle)));
 
                 rearLeftField2dModule.setPose(robotPose.transformBy(new Transform2d(
                                 REAR_LEFT_OFFSET,
-                                new Rotation2d(rearLeft.getTurnEncoderPosition()))));
+                                rearLeft.getState().angle)));
 
                 frontRightField2dModule.setPose(robotPose.transformBy(new Transform2d(
                                 FRONT_RIGHT_OFFSET,
-                                new Rotation2d(frontRight.getTurnEncoderPosition()))));
+                                frontRight.getState().angle)));
 
                 rearRightField2dModule.setPose(robotPose.transformBy(new Transform2d(
                                 REAR_RIGHT_OFFSET,
-                                new Rotation2d(rearRight.getTurnEncoderPosition()))));
+                                rearRight.getState().angle)));
 
                 SwerveModuleState[] swerveModuleStates = new SwerveModuleState[] {
                                 frontLeft.getState(),

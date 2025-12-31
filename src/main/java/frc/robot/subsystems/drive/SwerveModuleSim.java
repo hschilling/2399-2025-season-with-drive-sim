@@ -76,8 +76,9 @@ public class SwerveModuleSim implements SwerveModuleIO {
             turnGearbox
         );
 
-        // Randomize initial turn position to simulate different module starting angles
-        turnAbsoluteInitPosition = Math.random() * 2.0 * Math.PI;
+        // Set initial turn position to account for chassis angular offset
+        // Add some randomness to simulate real encoder positions
+        turnAbsoluteInitPosition = chassisAngularOffset + (Math.random() * 0.1 - 0.05);
     }
 
     @Override
@@ -102,15 +103,24 @@ public class SwerveModuleSim implements SwerveModuleIO {
 
         // Simple voltage control based on desired speed
         // In real hardware, closed-loop control runs on the SparkFlex
-        // For sim, we use a simple proportional controller
+        // For sim, we use a simple proportional controller with feedforward
+
         double currentSpeedMPS = getDriveEncoderSpeedMPS();
         double error = speed - currentSpeedMPS;
 
-        // Simple P controller with feedforward
-        // Feedforward: 12V at max speed (~5 m/s for NEO Vortex with this gearing)
-        double feedforward = speed * (12.0 / 5.0);
-        // double proportional = error * 2.0; // P gain
-        double proportional = error * 2.0; // P gain
+        // Calculate theoretical max speed for NEO Vortex:
+        // Free speed: 6784 RPM, Gear ratio: 5.5:1, Wheel diameter: 3 inches (0.0762m)
+        // Wheel circumference = π * 0.0762 = 0.2394m
+        // Max wheel speed = 6784 / 5.5 = 1233.45 RPM = 20.56 RPS
+        // Max linear speed = 20.56 * 0.2394 = 4.92 m/s
+        final double MAX_SPEED_MPS = 4.92;
+
+        // Feedforward: voltage proportional to desired speed
+        // Use 11V at max speed (not 12V to account for losses)
+        double feedforward = (speed / MAX_SPEED_MPS) * 11.0;
+
+        // Proportional gain for error correction
+        double proportional = error * 3.0; // Increased P gain for faster response
 
         driveAppliedVolts = MathUtil.clamp(feedforward + proportional, -12.0, 12.0);
     }
@@ -176,6 +186,12 @@ public class SwerveModuleSim implements SwerveModuleIO {
         states.turnVoltage = turnAppliedVolts;
         states.turnCurrent = Math.abs(turnSim.getCurrentDrawAmps());
         states.turningEncoderPos = getTurnEncoderPosition();
+
+        // Debug: Log chassis offset and initial position
+        SmartDashboard.putNumber("Swerve/module " + name + "/chassis offset(deg)",
+                Units.radiansToDegrees(chassisAngularOffset));
+        SmartDashboard.putNumber("Swerve/module " + name + "/init position(deg)",
+                Units.radiansToDegrees(turnAbsoluteInitPosition));
 
         // Log to SmartDashboard for debugging
         SmartDashboard.putNumber("Swerve/module " + name + "/turn desired angle(deg)", states.desiredAngle);
