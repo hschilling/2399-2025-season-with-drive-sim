@@ -264,7 +264,14 @@ public class DriveSubsystem extends SubsystemBase implements DriveBase {
                                         .toChassisSpeeds(swerveModuleStates).omegaRadiansPerSecond
                                         * (1 / Constants.SpeedConstants.MAIN_LOOP_FREQUENCY_HZ);
                         lastAngle = lastAngle.plus(Rotation2d.fromRadians(angleChange));
-                        gyro.setYaw(Radians.of(lastAngle.getRadians()));
+                        // Use setYawDirect() instead of setYaw() to update immediately without scheduling a command
+                        gyro.setYawDirect(Radians.of(lastAngle.getRadians()));
+
+                        // Debug output to verify simulation is working
+                        SmartDashboard.putNumber("Sim/Omega Rad Per Sec",
+                                DRIVE_KINEMATICS.toChassisSpeeds(swerveModuleStates).omegaRadiansPerSecond);
+                        SmartDashboard.putNumber("Sim/Angle Change (rad)", angleChange);
+                        SmartDashboard.putNumber("Sim/Last Angle (deg)", lastAngle.getDegrees());
                 }
 
                 logAndUpdateDriveSubsystemStates();
@@ -539,6 +546,11 @@ public class DriveSubsystem extends SubsystemBase implements DriveBase {
                 states.totalVelocity = Math.hypot(states.velocityXMPS, states.velocityYMPS);
                 states.angularVelocity = Units.radiansToDegrees(relativeRobotSpeeds.omegaRadiansPerSecond);
                 states.gyroAngleDegrees = gyro.getYaw(false).in(Degrees);
+
+                // Debug gyro reading in simulation
+                if (Robot.isSimulation()) {
+                        SmartDashboard.putNumber("Sim/Gyro Yaw (deg)", states.gyroAngleDegrees);
+                }
 
                 // Publish the pose in a struct that can be laid onto the "odometry" view in
                 // advantagescope

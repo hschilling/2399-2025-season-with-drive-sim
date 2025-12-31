@@ -31,6 +31,14 @@ public class Gyro {
         return Commands.runOnce(() -> io.setYaw(yaw));
     }
 
+    /**
+     * Directly sets the yaw angle without returning a Command.
+     * Used for simulation updates in periodic loops.
+     */
+    public void setYawDirect(Angle yaw) {
+        io.setYaw(yaw);
+    }
+
     public StatusSignal<edu.wpi.first.units.measure.AngularVelocity> getAngularVelocity() {
         return io.getAngularVelocity();
     }
