@@ -28,9 +28,10 @@ public class SwerveModuleSim implements SwerveModuleIO {
 
     // Moments of inertia (kg*m^2)
     // Drive MOI includes wheel mass and rotating parts
-    private static final double DRIVE_MOI = 0.025;
+    // Using a much smaller value for faster acceleration in sim
+    private static final double DRIVE_MOI = 0.003;
     // Turn MOI is for the steering mechanism
-    private static final double TURN_MOI = 0.004;
+    private static final double TURN_MOI = 0.001;
 
     // Motor simulations
     private final DCMotorSim driveSim;
@@ -83,18 +84,18 @@ public class SwerveModuleSim implements SwerveModuleIO {
 
     @Override
     public void setDriveEncoderPosition(double position) {
-        // Convert from meters to radians at the motor shaft
-        double wheelRadians = position / (WHEEL_DIAMETER_METERS / 2.0);
-        double motorRadians = wheelRadians * DRIVING_MOTOR_REDUCTION;
-        driveSim.setState(motorRadians, driveSim.getAngularVelocityRadPerSec());
+        // Convert from meters to radians at the OUTPUT shaft
+        // DCMotorSim works with output shaft position (already accounting for gearing)
+        double outputRadians = position / (WHEEL_DIAMETER_METERS / 2.0);
+        driveSim.setState(outputRadians, driveSim.getAngularVelocityRadPerSec());
     }
 
     @Override
     public double getDriveEncoderPosition() {
-        // Convert from motor shaft radians to wheel travel in meters
-        double motorRadians = driveSim.getAngularPositionRad();
-        double wheelRadians = motorRadians / DRIVING_MOTOR_REDUCTION;
-        return wheelRadians * (WHEEL_DIAMETER_METERS / 2.0);
+        // DCMotorSim.getAngularPositionRad() returns OUTPUT shaft position
+        // (already accounts for gear reduction)
+        double outputRadians = driveSim.getAngularPositionRad();
+        return outputRadians * (WHEEL_DIAMETER_METERS / 2.0);
     }
 
     @Override
@@ -127,10 +128,17 @@ public class SwerveModuleSim implements SwerveModuleIO {
 
     @Override
     public double getDriveEncoderSpeedMPS() {
-        // Convert from motor shaft rad/s to wheel speed in m/s
-        double motorRadPerSec = driveSim.getAngularVelocityRadPerSec();
-        double wheelRadPerSec = motorRadPerSec / DRIVING_MOTOR_REDUCTION;
-        return wheelRadPerSec * (WHEEL_DIAMETER_METERS / 2.0);
+        // DCMotorSim.getAngularVelocityRadPerSec() returns OUTPUT shaft velocity
+        // (already accounts for gear reduction), so no need to divide again
+        double outputRadPerSec = driveSim.getAngularVelocityRadPerSec();
+        double speedMPS = outputRadPerSec * (WHEEL_DIAMETER_METERS / 2.0);
+
+        // Debug output for troubleshooting
+        SmartDashboard.putNumber("Swerve/module " + name + "/sim output rad per sec", outputRadPerSec);
+        SmartDashboard.putNumber("Swerve/module " + name + "/sim wheel radius", WHEEL_DIAMETER_METERS / 2.0);
+        SmartDashboard.putNumber("Swerve/module " + name + "/sim drive reduction", DRIVING_MOTOR_REDUCTION);
+
+        return speedMPS;
     }
 
     @Override
