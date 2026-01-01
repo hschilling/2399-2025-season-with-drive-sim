@@ -46,7 +46,7 @@ public class AlgaeIntakeSubsystem extends SubsystemBase {
             } else {
                 io.setRollerSpeed(RPM.of(0));
             }
-        });
+        }).withName("Algae Intake default");
     }
 
     public Command intakeToStall() {
@@ -59,7 +59,7 @@ public class AlgaeIntakeSubsystem extends SubsystemBase {
                         io.setRollerSpeed(Constants.SpeedConstants.ALGAE_INTAKE_SPEED);
 
                     }
-                });
+                }).withName("intakeToStall");
     }
 
     public void setAlgaeEntry(Boolean algaeState) {

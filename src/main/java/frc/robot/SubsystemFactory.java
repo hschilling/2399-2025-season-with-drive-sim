@@ -24,6 +24,7 @@ import frc.robot.subsystems.climber.ClimberPlacebo;
 import frc.robot.subsystems.coralIntake.CoralIntakeAlphaHardware;
 import frc.robot.subsystems.coralIntake.CoralIntakeBetaHardware;
 import frc.robot.subsystems.coralIntake.CoralIntakePlacebo;
+import frc.robot.subsystems.coralIntake.CoralIntakeSim;
 import frc.robot.subsystems.coralIntake.CoralIntakeSubsystem;
 import frc.robot.subsystems.coralWrist.CoralWristHardware;
 import frc.robot.subsystems.coralWrist.CoralWristPlacebo;
@@ -241,14 +242,16 @@ public class SubsystemFactory {
     public CoralIntakeSubsystem buildCoralIntake() {
         if (robotType == RobotType.ALPHA) {
             return new CoralIntakeSubsystem(new CoralIntakeAlphaHardware());
-        } else if (robotType == RobotType.BETA) {    
+        } else if (robotType == RobotType.BETA) {
             return new CoralIntakeSubsystem(new CoralIntakeBetaHardware(BETA_CORAL_DEBOUNCER_TIME, BETA_CORAL_INTAKE_STALL_THRESHOLD));
-        } else if (robotType == RobotType.COMP) 
+        } else if (robotType == RobotType.COMP)
         {
             return new CoralIntakeSubsystem(new CoralIntakeBetaHardware(COMP_CORAL_DEBOUNCER_TIME, COMP_CORAL_INTAKE_STALL_THRESHOLD));
         }
         else {
-            return new CoralIntakeSubsystem(new CoralIntakePlacebo());
+            // Use CoralIntakeSim for simulation mode
+            // Provides realistic motor physics and stall detection
+            return new CoralIntakeSubsystem(new CoralIntakeSim());
         }
     }
 

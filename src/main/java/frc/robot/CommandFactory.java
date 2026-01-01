@@ -134,7 +134,7 @@ public class CommandFactory {
     return Commands.either(
         algaeTurtleMode(),
         coralTurtleMode(),
-        () -> (getGameMode() == GameMode.ALGAE));
+        () -> (getGameMode() == GameMode.ALGAE)).withName("turtleBasedOnMode");
   }
 
   public Command coralTurtleMode() {
@@ -163,7 +163,7 @@ public class CommandFactory {
     return Commands.either(
         moveElevatorAndAlgaeWrist(),
         moveElevatorAndCoralWrist(),
-        () -> (getGameMode() == GameMode.ALGAE));
+        () -> (getGameMode() == GameMode.ALGAE)).withName("turtleBasedOnMode");
   }
 
   public Command moveElevatorAndCoralWrist() {
@@ -186,17 +186,29 @@ public class CommandFactory {
   }
 
   public Command intakeBasedOnMode() {
-    return Commands.either(
-        algaeIntake.intakeToStall(),
-        coralIntake.intakeToStall(),
-        () -> (getGameMode() == GameMode.ALGAE));
+    // Use Commands.deferredProxy() to create command at schedule time.
+    // This properly forwards the requirements of the selected command.
+    return Commands.deferredProxy(
+        () -> {
+          if (getGameMode() == GameMode.ALGAE) {
+            return algaeIntake.intakeToStall();
+          } else {
+            return coralIntake.intakeToStall();
+          }
+        }
+    ).withName("intakeBasedOnMode");
   }
 
   public Command outtakeBasedOnMode() {
-    return Commands.either(
-        algaeIntake.outtake(),
-        coralIntake.setOuttakeSpeed(() -> getSetpoint()),
-        () -> (getGameMode() == GameMode.ALGAE));
+    return Commands.deferredProxy(
+        () -> {
+          if (getGameMode() == GameMode.ALGAE) {
+            return algaeIntake.outtake();
+          } else {
+            return coralIntake.setOuttakeSpeed(() -> getSetpoint());
+          }
+        }
+    ).withName("outtakeBasedOnMode");
   }
 
   public Command climbIn() {
@@ -204,23 +216,44 @@ public class CommandFactory {
   }
 
   public Command climbOut() {
-    return climber.setSpeed(InchesPerSecond.of(5));
+    return climber.setSpeed(InchesPerSecond.of(5)).withName("climbOut");
   }
 
   public Command intakeOrClimbOutBasedOnMode() {
-    return Commands.either(
-      climbOut(),
-      intakeBasedOnMode(),
-      () -> (getEndgameMode())
-    );
+    // Flatten the nested proxies into a single proxy for simpler command lifecycle.
+    // This ensures only the active subsystem's default command is interrupted.
+    return Commands.deferredProxy(
+        () -> {
+          if (getEndgameMode()) {
+            return climbOut();
+          } else {
+            // Inline the mode selection to avoid nested proxies
+            if (getGameMode() == GameMode.ALGAE) {
+              return algaeIntake.intakeToStall();
+            } else {
+              return coralIntake.intakeToStall();
+            }
+          }
+        }
+    ).withName("intakeOrClimbOutBasedOnMode");
   }
 
   public Command outtakeOrClimbInBasedOnMode() {
-    return Commands.either(
-      climbIn(),
-      outtakeBasedOnMode(),
-      () -> (getEndgameMode())
-    );
+    // Flatten the nested proxies into a single proxy for simpler command lifecycle.
+    return Commands.deferredProxy(
+        () -> {
+          if (getEndgameMode()) {
+            return climbIn();
+          } else {
+            // Inline the mode selection to avoid nested proxies
+            if (getGameMode() == GameMode.ALGAE) {
+              return algaeIntake.outtake();
+            } else {
+              return coralIntake.setOuttakeSpeed(() -> getSetpoint());
+            }
+          }
+        }
+    ).withName("outtakeOrClimbInBasedOnMode");
   }
 
   public Setpoint getSetpoint() {

@@ -91,7 +91,7 @@ public class RobotContainer {
         () -> elevator.isElevatorHeightAboveSpeedLimitingThreshold()));
     coralIntake.setDefaultCommand(coralIntake.defaultBehavior());
     algaeIntake.setDefaultCommand(algaeIntake.defaultBehavior());
-    climber.setDefaultCommand(climber.setSpeed(InchesPerSecond.of(0)));
+    climber.setDefaultCommand(climber.setSpeed(InchesPerSecond.of(0)).withName("Climber default"));
   }
 
   private void configureButtonBindingsDriver() {
