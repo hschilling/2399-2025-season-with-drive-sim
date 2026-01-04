@@ -47,7 +47,7 @@ public class CoralIntakeSim implements CoralIntakeIO {
     // Control state
     private double desiredVelocityRPM = 0.0;
     private double appliedVolts = 0.0;
-    private double previousError = 0.0;
+    private double previousVelocity = 0.0;  // For derivative on measurement instead of error
 
     // Game piece state
     private boolean hasCoral = false;
@@ -155,30 +155,30 @@ public class CoralIntakeSim implements CoralIntakeIO {
 
         // PD controller for error correction
         double error = desiredRadPerSec - currentRadPerSec;
+        double errorRPM = states.velocity - desiredVelocityRPM;
 
-        // Proportional term - reduced gain for stability
-        double kP = 0.1;  // Reduced from 0.5 to prevent oscillation
+        // Proportional term - disabled for pure feedforward control
+        double kP = 0.0;
         double proportional = error * kP;
 
-        // Derivative term - provides damping to prevent oscillation
-        double kD = 0.05;
-        double errorRate = (error - previousError) / LOOP_PERIOD_SECS;
-        double derivative = errorRate * kD;
+        // Derivative term - very high damping to eliminate oscillation
+        double kD = 1.5;  // Maximum damping
+        double velocityRate = (currentRadPerSec - previousVelocity) / LOOP_PERIOD_SECS;
+        double derivative = -velocityRate * kD;
 
-        previousError = error;
+        previousVelocity = currentRadPerSec;
 
-        // Limit feedback contribution to avoid voltage saturation
+        // Limit feedback contribution (only damping now)
         double feedback = proportional + derivative;
-        feedback = MathUtil.clamp(feedback, -6.0, 6.0);
+        feedback = MathUtil.clamp(feedback, -0.2, 0.2);
 
         appliedVolts = MathUtil.clamp(feedforward + feedback, -12.0, 12.0);
 
         // Debug control values
         edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("coralIntake/sim feedforward", feedforward);
-        edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("coralIntake/sim proportional", proportional);
-        edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("coralIntake/sim derivative", derivative);
         edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("coralIntake/sim feedback", feedback);
         edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("coralIntake/sim error", error);
+        edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("coralIntake/sim errorRPM", errorRPM);
 
         // Add mechanical resistance if holding a coral
         // This doesn't change voltage but affects the simulation physics

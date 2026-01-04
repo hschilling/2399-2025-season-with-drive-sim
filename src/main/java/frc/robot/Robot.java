@@ -4,14 +4,18 @@
 
 package frc.robot;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BiConsumer;
+
 import edu.wpi.first.wpilibj.DataLogManager;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import frc.robot.subsystems.algaeWrist.AlgaeWristSubsystem;
-import frc.robot.subsystems.coralWrist.CoralWristHardware;
+import edu.wpi.first.wpilibj2.command.Subsystem;
 
 /**
  * The methods in this class are called automatically corresponding to each
@@ -65,11 +69,44 @@ public class Robot extends TimedRobot {
   public void robotInit() {
     DataLogManager.start();
     DriverStation.startDataLog(DataLogManager.getLog());
-    CommandScheduler.getInstance().onCommandInitialize(cmd -> DataLogManager.log(cmd.getName() + " : Init"));
-    CommandScheduler.getInstance().onCommandInterrupt((interrupted, interrupting) -> DataLogManager
-        .log(interrupted.getName() + " Interrupted by "
-            + (!interrupting.isEmpty() ? interrupting.get().getName() : "nothing")));
-    CommandScheduler.getInstance().onCommandFinish(cmd -> DataLogManager.log(cmd.getName() + ": End"));
+    // From 6328 2025 robot code
+    Map<String, Integer> commandCounts = new HashMap<>();
+    BiConsumer<Command, Boolean> logCommandFunction =
+        (Command command, Boolean active) -> {
+          String name = command.getName();
+          int count = commandCounts.getOrDefault(name, 0) + (active ? 1 : -1);
+          commandCounts.put(name, count);
+          SmartDashboard.putBoolean(
+              "CommandsUnique/" + name + "_" + Integer.toHexString(command.hashCode()), active);
+          SmartDashboard.putBoolean("CommandsAll/" + name, count > 0);
+        };
+    CommandScheduler.getInstance()
+        .onCommandInitialize((Command command) -> {
+          logCommandFunction.accept(command, true);
+          Set<Subsystem> reqs = command.getRequirements();
+          String subsystemList = "";
+          for (Subsystem subsystem : reqs) {
+              if (!subsystemList.isEmpty()) {
+                  subsystemList += ", ";
+              }
+              subsystemList += subsystem.getName();
+          }
+          DataLogManager.log(command.getName() + " : Init with requirements: " + subsystemList);
+        });
+    CommandScheduler.getInstance()
+        .onCommandFinish((Command command) -> {
+          logCommandFunction.accept(command, false);
+          DataLogManager.log(command.getName() + ": End");
+        });
+    CommandScheduler.getInstance()
+        .onCommandInterrupt((interrupted, interrupting) -> {
+          logCommandFunction.accept(interrupted, false);
+          DataLogManager.log(interrupted.getName() + " Interrupted by "
+             + (!interrupting.isEmpty() ? interrupting.get().getName() : "nothing"));
+        });
+
+
+
     SmartDashboard.putString("branch and date", CodeVersionInfo.GIT_BRANCH + " " + CodeVersionInfo.GIT_DATE);
   }
 
